@@ -1,50 +1,22 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 
-import { openReports, openSolar } from '../web/src/api';
-
-const fetchMock = vi.fn();
-
-afterEach(() => {
-  fetchMock.mockReset();
-  vi.unstubAllGlobals();
-});
-
-describe('gate adapters', () => {
-  it.each([
-    ['Solar', openSolar, '/api/solar/gate'],
-    ['Reports', openReports, '/api/reports/gate'],
-  ] as const)('%s sends its phrase only to its own gate', async (_name, open, endpoint) => {
-    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    const controller = new AbortController();
-
-    await expect(open('  a phrase  ', controller.signal)).resolves.toEqual({ ok: true, message: '' });
-    expect(fetchMock).toHaveBeenCalledWith(endpoint, expect.objectContaining({
-      method: 'POST', signal: controller.signal, body: JSON.stringify({ passphrase: '  a phrase  ' }),
-    }));
+describe('retired Cabinet and Solar gates', () => {
+  it('opens both public surfaces without a password prompt', () => {
+    const room = readFileSync('web/src/room/Cabinet.tsx', 'utf8');
+    const plate = readFileSync('web/src/room/SolarPlate.tsx', 'utf8');
+    expect(room).not.toContain('type="password"');
+    expect(room).toContain('href="/reports"');
+    expect(plate).not.toContain('type="password"');
+    expect(plate).toContain("navigate('/solar')");
   });
 
-  it('keeps a rate-limit delay visible to the plate', async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: 'Too many attempts.' }), {
-      status: 429,
-      headers: { 'Retry-After': '18', 'content-type': 'application/json' },
-    }));
-    vi.stubGlobal('fetch', fetchMock);
-
-    await expect(openReports('wrong')).resolves.toEqual({
-      ok: false, message: 'Too many attempts.', retryAfterSeconds: 18,
-    });
-  });
-
-  it('propagates request aborts instead of treating them as authorization', async () => {
-    const controller = new AbortController();
-    fetchMock.mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
-      init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-    }));
-    vi.stubGlobal('fetch', fetchMock);
-    const request = openSolar('word', controller.signal);
-    controller.abort();
-
-    await expect(request).rejects.toMatchObject({ name: 'AbortError' });
+  it('retires both passphrase endpoints', () => {
+    for (const route of ['functions/api/reports/gate.ts', 'functions/api/solar/gate.ts']) {
+      const source = readFileSync(route, 'utf8');
+      expect(source).toContain("request.method === 'POST'");
+      expect(source).toContain('}, 410)');
+      expect(source).not.toContain('request.json()');
+    }
   });
 });

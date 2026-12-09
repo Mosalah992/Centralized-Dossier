@@ -27,6 +27,16 @@ export const BUNDLED_BOOKS: readonly BundledBook[] = [
     },
     load: () => import('./white-gold-concordat.json').then((m) => m.default as Book),
   },
+  {
+    summary: {
+      slug: 'book-of-arkay',
+      title: 'The Book of Arkay',
+      subtitle: 'Being the Chronicle of the Shepherd of the Wheel, Lord of Birth and Death',
+      spine: { leather: '#1d2a1f', label: 'ARK', height: 0.94 },
+      pageCount: 38,
+    },
+    load: () => import('./book-of-arkay.json').then((m) => m.default as Book),
+  },
 ];
 
 export const bundledBook = (slug: string) => BUNDLED_BOOKS.find((b) => b.summary.slug === slug);

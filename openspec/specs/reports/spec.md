@@ -1,7 +1,7 @@
 # reports Specification
 
 ## Purpose
-The sealed High Command Reports register: how filings collected from Discord are stored, served behind their own gate, found, and presented as a bound dossier, and how filers are attributed without any Discord identity being kept.
+The public High Command Reports register: how filings collected from Discord are stored, served as public read-only data, found, and presented as a bound dossier, and how filers are attributed without any Discord identity being kept.
 
 ## Requirements
 
@@ -9,7 +9,7 @@ The sealed High Command Reports register: how filings collected from Discord are
 The Reports reader SHALL present filings as pages of a sealed ledger in the archive's established material (parchment pages, gilt rules, the display and serif faces already in use), consistent with the Chronicles book and the home hero, and SHALL NOT introduce cards, glass, glowing buttons or a dashboard grid. Filings SHALL be grouped under month headings, newest first.
 
 #### Scenario: Index of filings
-- **WHEN** an admitted reader opens `/reports`
+- **WHEN** a reader opens `/reports`
 - **THEN** filings are grouped under month headings, newest first, each entry showing category, subcategory, date, title, excerpt and a classification stamp
 
 ### Requirement: Filing shown as a record
@@ -41,7 +41,7 @@ The reader SHALL offer an "Awaiting assessment" view of unassessed filings and S
 `GET /api/reports` SHALL accept, in addition to `category`, `severity` and `cursor`: `q` (1–80 characters, matched case-insensitively against title and body with `%` and `_` escaped), `subcategory`, `from` and `to` (inclusive ISO dates). Invalid values SHALL be ignored. Filters SHALL apply before pagination.
 
 #### Scenario: Search
-- **WHEN** an admitted reader requests `/api/reports?q=Markarth`
+- **WHEN** a reader requests `/api/reports?q=Markarth`
 - **THEN** only filings whose title or body contains "markarth" are returned, 30 per page, with a cursor when more exist
 
 #### Scenario: Wildcards are literal
@@ -52,14 +52,14 @@ The reader SHALL offer an "Awaiting assessment" view of unassessed filings and S
 The reader SHALL hold category, subcategory, severity, search and date range in the URL query.
 
 #### Scenario: Shared view
-- **WHEN** an admitted reader opens `/reports?category=Military&severity=high`
+- **WHEN** a reader opens `/reports?category=Military&severity=high`
 - **THEN** the dossier opens with those filters applied
 
 ### Requirement: Single filing address
-`GET /api/reports/:id` SHALL return one filing or 404 behind the Reports writ, and `/reports/:id` SHALL open that filing once the gate is passed.
+`GET /api/reports/:id` SHALL return one filing or 404 publicly, and `/reports/:id` SHALL open that filing without a gate.
 
 #### Scenario: Deep link
-- **WHEN** an admitted reader opens `/reports/<id>`
+- **WHEN** a reader opens `/reports/<id>`
 - **THEN** that filing's dossier page is shown
 
 #### Scenario: Unknown filing
@@ -73,12 +73,12 @@ The reader SHALL hold category, subcategory, severity, search and date range in 
 - **WHEN** Military filed 11 reports in the last 30 days, all unassessed
 - **THEN** the summary lists Military with 11 of 11 awaiting assessment
 
-### Requirement: Private responses
-Every response from the Reports routes, including 401, 404 and empty results, SHALL carry `Cache-Control: private, no-store` and `Vary: Cookie`, and a request without a valid Reports writ SHALL receive 401 and no filing data.
+### Requirement: Public cache policy
+Every response from the public Reports routes SHALL carry `Cache-Control: no-store` and SHALL NOT vary by cookie. These routes SHALL return filing data without a writ.
 
-#### Scenario: No writ
-- **WHEN** a request without the Reports cookie hits `/api/reports/summary` or `/api/reports/<id>`
-- **THEN** the response is 401, carries no filing data, and has `Cache-Control: private, no-store` and `Vary: Cookie`
+#### Scenario: Public reader
+- **WHEN** a request without a cookie hits `/api/reports/summary` or `/api/reports/<id>`
+- **THEN** the response returns the requested public data with `Cache-Control: no-store` and no `Vary: Cookie` header
 
 ### Requirement: In-world attribution
 On each run the reporter SHALL fetch the roster from the archive's public roster endpoint and resolve each filer by matching the author's Discord `username` or `global_name`, case-insensitively, against members' recorded handles, storing the member's in-world name in `author_name` when exactly one member matches and `NULL` otherwise. When the roster cannot be loaded, existing `author_name` values SHALL be left unchanged.

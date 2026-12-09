@@ -5,8 +5,7 @@
 // Computed per request. At this volume three GROUP BYs are cheap, and keeping
 // no shared cache means nothing behind the gate is ever held at an edge.
 
-import { REPORTS_COOKIE_NAME, readCookie } from '../../lib/session';
-import { refuseWithoutReportsWrit, reportsJson, type ReportsEnv } from '../../lib/reports';
+import { reportsJson, type ReportsEnv } from '../../lib/reports';
 
 interface Env extends ReportsEnv {
   REPORTS?: D1Database;
@@ -15,10 +14,7 @@ interface Env extends ReportsEnv {
 const DAY_MS = 86_400_000;
 const since = (days: number, now = Date.now()) => new Date(now - days * DAY_MS).toISOString();
 
-export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const refusal = await refuseWithoutReportsWrit(env, readCookie(request, REPORTS_COOKIE_NAME));
-  if (refusal) return refusal;
-
+export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   const empty = { total: [], week: [], desks: [] };
   const database = env.REPORTS;
   if (!database) return reportsJson(empty);

@@ -21,7 +21,7 @@ import '../../styles/clerk.css';
 const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 /** The table's list comes from the Solar (useClerk), which also counts it on the plaque and announces what is new. */
-export function ClerkTable({ clerk }: { clerk: Clerk }) {
+export function ClerkTable({ clerk, readOnly = false }: { clerk: Clerk; readOnly?: boolean }) {
   const { table } = clerk;
   const [reading, setReading] = useState<ClerkFiling | null>(null);
   const [notice, setNotice] = useState('');
@@ -93,13 +93,13 @@ export function ClerkTable({ clerk }: { clerk: Clerk }) {
           </ul>
         </details>
       )}
-      {reading && <Reading filing={reading} onStamp={stamp} onClose={() => setReading(null)} />}
+      {reading && <Reading filing={reading} onStamp={stamp} onClose={() => setReading(null)} readOnly={readOnly} />}
     </div>
   );
 }
 
 /** One filing laid open: its parchment, and the two stamps. A native dialog, so focus and Esc are the browser's. */
-function Reading({ filing, onStamp, onClose }: { filing: ClerkFiling; onStamp: (f: ClerkFiling, mark: StampMark) => Promise<void>; onClose: () => void }) {
+function Reading({ filing, onStamp, onClose, readOnly }: { filing: ClerkFiling; onStamp: (f: ClerkFiling, mark: StampMark) => Promise<void>; onClose: () => void; readOnly: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -129,7 +129,7 @@ function Reading({ filing, onStamp, onClose }: { filing: ClerkFiling; onStamp: (
         <Parchment request={filing.parchment} />
       </div>
       <footer className="clerk-reading__bar">
-        {filing.stamp ? (
+        {readOnly ? <p className="clerk-reading__verdict">Public archive copy · no stamp may be placed here.</p> : filing.stamp ? (
           <p className="clerk-reading__verdict">
             <Stamp mark={filing.stamp === 'denied' ? 'denied' : 'aldmeri'} size={40} />
             {filing.stamp === 'denied' ? 'Denied' : 'Approved'} by High Command, Filed in the Archives.

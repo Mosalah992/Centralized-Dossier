@@ -1,12 +1,7 @@
-// Pure Reports gate policy. Keeping the decision points here makes the sealed
-// route testable without pulling Cloudflare's Pages types into the browser-test
+// Pure Reports read policy. Keeping query and response decisions here makes the public
+// routes testable without pulling Cloudflare's Pages types into the browser-test
 // TypeScript project.
 
-import {
-  REPORTS_SCOPE,
-  readWrit,
-  secretsMatch,
-} from './session';
 import { REPORT_SEVERITIES, type ReportSeverity } from '../../shared/reports';
 
 export interface AttemptStore {
@@ -14,59 +9,21 @@ export interface AttemptStore {
   put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
 }
 
-export const REPORTS_MAX_ATTEMPTS = 8;
-export const REPORTS_ATTEMPT_WINDOW_SECONDS = 600;
-export const reportsAttemptKey = (ip: string) => `reports:${ip}`;
-
-export async function reportsThrottled(store: AttemptStore | undefined, ip: string): Promise<boolean> {
-  if (!store) return false;
-  return Number((await store.get(reportsAttemptKey(ip))) ?? '0') >= REPORTS_MAX_ATTEMPTS;
-}
-
-export async function recordReportsFailure(store: AttemptStore | undefined, ip: string): Promise<void> {
-  if (!store) return;
-  const key = reportsAttemptKey(ip);
-  const count = Number((await store.get(key)) ?? '0') + 1;
-  await store.put(key, String(count), { expirationTtl: REPORTS_ATTEMPT_WINDOW_SECONDS });
-}
-
-export const reportsPassphraseMatches = (secret: string, offered: string, expected: string) =>
-  secretsMatch(secret, offered, expected);
-
-export const hasReportsWrit = (secret: string, epoch: number, token: string | null) =>
-  readWrit(secret, epoch, token, REPORTS_SCOPE);
-
 /**
- * Every Reports response, whatever its status: private, never stored, and
- * varied by cookie, so no cache anywhere can hand one reader's register to a
- * request that never passed the gate. One helper so a new route cannot forget.
+ * Every Reports response, whatever its status: public and never stored, with
+ * no cookie variation. One helper keeps the cache policy consistent.
  */
 export function reportsJson(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'private, no-store',
-      vary: 'Cookie',
+      'cache-control': 'no-store',
     },
   });
 }
 
 export interface ReportsEnv {
-  REPORTS_COOKIE_SECRET: string;
-  REPORTS_EPOCH?: string;
-}
-
-/**
- * The gate, as every Reports route applies it: a refusal to return, or null
- * when the request carries a valid Reports writ. Fails closed without a secret.
- */
-export async function refuseWithoutReportsWrit(env: ReportsEnv, cookie: string | null): Promise<Response | null> {
-  if (!env.REPORTS_COOKIE_SECRET) {
-    return reportsJson({ error: 'Reports are sealed pending the archivist’s key.' }, 503);
-  }
-  const writ = await hasReportsWrit(env.REPORTS_COOKIE_SECRET, Number(env.REPORTS_EPOCH ?? '1'), cookie);
-  return writ ? null : reportsJson({ error: 'Reports are sealed under their own word.' }, 401);
 }
 
 export interface ReportsQuery {
@@ -88,8 +45,7 @@ const validDate = (value: string | null): string | null =>
 /**
  * Parses the reader's filters and the opaque, time-and-id cursor. Anything
  * malformed is IGNORED rather than refused: a stale or hand-edited link should
- * still open the register, only less filtered, and nothing here can widen what
- * a writ already admits.
+ * still open the register, only less filtered.
  */
 export function parseReportsQuery(url: URL): ReportsQuery {
   const params = url.searchParams;

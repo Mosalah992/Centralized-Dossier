@@ -1,9 +1,6 @@
 // Ancarion on the room's wall: the same performer as the gates (useAncarion),
-// in the same painted frame. He keeps the Solar: pressing his portrait goes
-// through for a reader who holds its writ, and the plate beneath him, where
-// his name once hung, takes the word from one who does not (SolarPlate.tsx).
-// The plate directs him through the handle below; nothing he does here
-// authorizes anything.
+// in the same painted frame. He keeps the Solar: pressing his portrait opens
+// the public room. The plate beneath him no longer asks for a word.
 //
 // HE STAYS PAINTED. When the room was redrawn in pixels (2026-11-02) the
 // First Emissary kept Ancarion as he was, the one painting on a pixel wall,
@@ -112,7 +109,7 @@ export const RoomPortrait = forwardRef<AncarionHandle, Props>(function RoomPortr
           type="button"
           className="room-portrait__stage"
           data-object="ancarion"
-          aria-label="Ancarion, keeper of the Solar. Speak the word at his plate to enter."
+          aria-label="Ancarion, keeper of the Solar. Enter the public chamber."
           onClick={onSummon}
           onPointerEnter={onApproach}
           onFocus={onApproach}

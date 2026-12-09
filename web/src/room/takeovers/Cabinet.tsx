@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 
-import { reportsIsOpen, useDrawer, useReport, type DrawerState, type Report } from '../../api';
+import { useDrawer, useReport, type DrawerState, type Report } from '../../api';
 import { PixelIcon } from '../../pixel/icons/PixelIcon';
 import type { IconName } from '../../pixel/icons/manifest';
 import { openedFromRoom } from '../../router';
@@ -73,26 +73,14 @@ function Envelope({ report, onTake }: { report: Report; onTake: (report: Report,
   );
 }
 
-export function Cabinet({ letter, onSealed }: { letter?: string; onSealed: () => void }) {
+export function Cabinet({ letter }: { letter?: string }) {
   const navigate = useNavigate();
-  const [unlocked, setUnlocked] = useState(false);
+  const unlocked = true;
   const now = useMemo(() => Date.now(), []);
   const drawers = useDrawers(unlocked, now);
   const [open, setOpen] = useState<Drawer | null>(null);
   const origin = useRef<DOMRect | null>(null);
   const tookOut = useRef(false);
-
-  // The writ, once: without it the reader goes back to Ancarion.
-  useEffect(() => {
-    let live = true;
-    void reportsIsOpen().then((ok) => {
-      if (!live) return;
-      if (ok) setUnlocked(true);
-      else onSealed();
-    });
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // The letter asked for by address: from its drawer if it is already read, or
   // straight from the register (a deep link, or a letter further back).

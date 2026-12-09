@@ -38,12 +38,13 @@ interface View {
 
 interface Props {
   pins: Pins;
+  readOnly?: boolean;
   /** A piece to open the map on, centred and close. */
   focus?: string | null;
   onClose: () => void;
 }
 
-export function MapViewer({ pins, focus = null, onClose }: Props) {
+export function MapViewer({ pins, focus = null, onClose, readOnly = false }: Props) {
   const titleId = useId();
   const helpId = useId();
   const stage = useRef<HTMLDivElement>(null);
@@ -313,7 +314,7 @@ export function MapViewer({ pins, focus = null, onClose }: Props) {
         <h2 id={titleId} className="map-viewer__title">
           The Realm <span>Skyrim and County Bruma</span>
         </h2>
-        <div className="map-tray" role="group" aria-label="Set down a piece">
+        {!readOnly && <div className="map-tray" role="group" aria-label="Set down a piece">
           {PIN_KINDS.map((kind) => (
             <button
               key={kind}
@@ -331,7 +332,7 @@ export function MapViewer({ pins, focus = null, onClose }: Props) {
               {PIN_INFO[kind].name}
             </button>
           ))}
-        </div>
+        </div>}
         <div className="map-zoom" role="group" aria-label="Zoom">
           <button type="button" onClick={() => zoomCentre(1 / 1.4)} aria-label="Zoom out" disabled={view.s <= MIN_ZOOM}>
             −
@@ -363,8 +364,8 @@ export function MapViewer({ pins, focus = null, onClose }: Props) {
           onKeyDown={onStageKey}
         >
           <p id={helpId} className="sr-only">
-            Drag or use the arrow keys to move the map; scroll, pinch, or press plus and minus to zoom. Choose a piece from
-            the tray, then press the map, or Enter, to set it down at that place. Shift and the arrow keys move a piece.
+            Drag or use the arrow keys to move the map; scroll, pinch, or press plus and minus to zoom. Select a piece to
+            read its note.
           </p>
           <div className="map-layer" style={layer}>
             <img className="map-layer__img" src={mapUrl} alt="" draggable={false} decoding="async" />
@@ -381,13 +382,7 @@ export function MapViewer({ pins, focus = null, onClose }: Props) {
                   style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, transform: 'translate(-50%, -100%)' }}
                   aria-label={`${PIN_INFO[pin.kind].name}: ${pin.label}`}
                   aria-pressed={selected === pin.id}
-                  onPointerDown={(event) => onPieceDown(event, pin)}
-                  onPointerMove={onPieceMove}
-                  onPointerUp={(event) => onPieceUp(event, pin)}
-                  onKeyDown={(event) => onPieceKey(event, pin)}
                   onClick={(event) => {
-                    // A keyboard press; a pointer press is handled on pointerup.
-                    if (event.detail !== 0) return;
                     setDraft(null);
                     setSelected((was) => (was === pin.id ? null : pin.id));
                   }}
@@ -427,6 +422,7 @@ export function MapViewer({ pins, focus = null, onClose }: Props) {
             onRemove={async () => {
               if (await pins.remove(chosen.id)) setSelected(null);
             }}
+            readOnly={readOnly}
           />
         )}
       </div>
@@ -505,7 +501,7 @@ function DraftCard({ kind, onSave, onCancel }: { kind: PinKind; onSave: (label: 
   );
 }
 
-function PieceCard({ pin, onSave, onRemove, onClose }: { pin: SolarPin; onSave: (label: string, note: string) => Promise<boolean>; onRemove: () => Promise<void>; onClose: () => void }) {
+function PieceCard({ pin, onSave, onRemove, onClose, readOnly }: { pin: SolarPin; onSave: (label: string, note: string) => Promise<boolean>; onRemove: () => Promise<void>; onClose: () => void; readOnly: boolean }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [label, setLabel] = useState(pin.label);
@@ -523,7 +519,14 @@ function PieceCard({ pin, onSave, onRemove, onClose }: { pin: SolarPin; onSave: 
       <p className="map-card__kind">
         <PinMark kind={pin.kind} size={22} /> {PIN_INFO[pin.kind].name}
       </p>
-      {editing ? (
+      {readOnly && (
+        <>
+          <h3 className="map-card__name">{pin.label}</h3>
+          {pin.note ? <p className="map-card__note">{pin.note}</p> : <p className="map-card__note map-card__note--none">No note.</p>}
+          <button type="button" className="btn btn--quiet" onClick={onClose}>Close</button>
+        </>
+      )}
+      {!readOnly && (editing ? (
         <form onSubmit={submit} className="map-card__form">
           <PieceFields label={label} note={note} onLabel={setLabel} onNote={setNote} />
           <div className="map-card__actions">
@@ -563,7 +566,7 @@ function PieceCard({ pin, onSave, onRemove, onClose }: { pin: SolarPin; onSave: 
             </div>
           )}
         </>
-      )}
+      ))}
     </aside>
   );
 }

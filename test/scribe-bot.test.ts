@@ -486,21 +486,21 @@ describe('the board and the Clerk Table', () => {
 describe('the Scribe’s routes', () => {
   const source = (path: string) => readFileSync(path, 'utf8');
 
-  it('answer privately, and write only same-site JSON', () => {
+  it('keeps Scribe writes same-site and makes public Solar stamps read-only', () => {
     for (const file of ['seal.ts', 'file.ts']) {
       const text = source(`functions/api/scribe/${file}`);
       expect(text, file).toContain('refuseForeignWrite(request)');
       expect(text, file).toContain('scribeJson(');
     }
-    expect(source('functions/api/solar/clerk/[id].ts')).toMatch(/refuseWithoutSolarWrit[\s\S]*refuseForeignWrite\(request\)/);
-    expect(source('functions/api/solar/clerk/index.ts')).toContain('refuseWithoutSolarWrit(');
+    expect(source('functions/api/solar/clerk/[id].ts')).toContain("}, 403)");
+    expect(source('functions/api/solar/clerk/index.ts')).not.toContain('refuseWithoutSolarWrit(');
   });
 
-  it('check a sealed filing’s writ before answering it, and never let a sealed answer be cached', () => {
+  it('serves Cabinet and Solar filing pages publicly without caching them', () => {
     const text = source('functions/api/filings/[id].ts');
-    expect(text.indexOf('hasSolarWrit(')).toBeLessThan(text.indexOf('const view'));
-    expect(text).toContain("'cache-control': 'private, no-store'");
-    expect(text).toMatch(/shown \? \{ 'cache-control': 'public, max-age=60' \} : PRIVATE/);
+    expect(text).not.toMatch(/hasSolarWrit|hasReportsWrit/);
+    expect(text).toContain("'cache-control': 'no-store'");
+    expect(text).not.toContain("'vary': 'Cookie'");
     expect(text).not.toContain('caches.default');
   });
 

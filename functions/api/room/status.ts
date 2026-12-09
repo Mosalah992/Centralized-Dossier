@@ -5,14 +5,12 @@
 import type { RoomStatus } from '../../../shared/room';
 import type { ScribeEnv } from '../../lib/scribe-env';
 
-interface Env extends ScribeEnv {
-  SOLAR_COOKIE_SECRET?: string;
-}
+interface Env extends ScribeEnv {}
 
 export const onRequestGet: PagesFunction<Env> = ({ env }) => {
   const status: RoomStatus = {
     scribeTable: Boolean(env.REPORTS && env.CODE_PEPPER),
-    clerk: Boolean(env.REPORTS && env.SOLAR_COOKIE_SECRET),
+    clerk: Boolean(env.REPORTS),
     board: Boolean(env.REPORTS),
     books: false,
   };

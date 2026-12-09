@@ -7,16 +7,15 @@
 // takes up the map (MapViewer). Placed in art pixels by SOLAR (pixel/layout.ts)
 // and scaled like the room (usePixelStage); phones stack the same pieces.
 //
-// The map and its pieces work now, shared by everyone admitted (usePins), and
-// so does the Clerk Table, where High Command stamps what the Scribe has filed
-// (solar/ClerkTable.tsx). Its plaque counts what waits, and a slip at the top
+// The map and its pieces are public to inspect (usePins), as are Clerk Table
+// filings and decisions (solar/ClerkTable.tsx).
+// Its plaque counts what waits, and a slip at the top
 // of the screen announces anything filed since the reader last opened it,
 // checked every minute (solar/useClerk.ts, ClerkAlert.tsx). Canonreeve's Desk
 // is furnished but not yet consecrated: its work (decrees, books, new pieces
 // for the table) is to come.
 //
-// It is reached only through Ancarion's plate. A reader who arrives without
-// the Solar's writ is sent back to the room, where the plate waits for them.
+// The Solar is public to read; the map and Clerk are read-only for visitors.
 
 import { Suspense, lazy, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
@@ -27,14 +26,11 @@ import sconceArt from '../assets/pixel/sconce.png';
 import hangingArt from '../assets/pixel/solar-hanging.png';
 import windowLeftArt from '../assets/pixel/solar-window-l.png';
 import windowRightArt from '../assets/pixel/solar-window-r.png';
-import { solarIsOpen } from '../api';
 import type { Navigate } from '../router';
-import { Consulting } from '../components/Notice';
 import { PANELS, PLACES, SOLAR, type Place } from '../pixel/layout';
 import { at } from '../pixel/place';
 import { usePixelStage } from '../pixel/scale';
 import { Sprite } from '../pixel/Sprite';
-import { clear, markSolarSealed, peek } from '../solar-sealed';
 import { Fleuron } from '../room/art';
 import { ClerkAlert } from './solar/ClerkAlert';
 import { latestFiled, markClerkSeen, readClerkSeen, unseenFilings } from './solar/clerk-seen';
@@ -116,13 +112,6 @@ function Chamber({ navigate }: { navigate: Navigate }) {
     );
   };
 
-  // The writ lapsed while the reader was here: back to Ancarion.
-  useEffect(() => {
-    if (pins.status !== 'sealed') return;
-    markSolarSealed();
-    navigate('/', { replace: true });
-  }, [pins.status, navigate]);
-
   // The Clerk Table: what waits there, counted on its plaque, and an alert for
   // anything filed since this reader last opened it.
   const clerk = useClerk();
@@ -189,7 +178,7 @@ function Chamber({ navigate }: { navigate: Navigate }) {
             ) : null
           }
         >
-          <ClerkTable clerk={clerk} />
+          <ClerkTable clerk={clerk} readOnly />
         </Furniture>
 
         <Furniture id="desk" name="Canonreeve’s Desk" art={canonreeveDeskArt} place={SOLAR.desk}>
@@ -207,7 +196,7 @@ function Chamber({ navigate }: { navigate: Navigate }) {
 
       {open && (
         <Suspense fallback={<p className="loading solar__loading">Spreading the map…</p>}>
-          <MapViewer pins={pins} focus={open.focus} onClose={lay} />
+          <MapViewer pins={pins} focus={open.focus} onClose={lay} readOnly />
         </Suspense>
       )}
 
@@ -217,32 +206,12 @@ function Chamber({ navigate }: { navigate: Navigate }) {
 }
 
 export function SolarView({ navigate }: { navigate: Navigate }) {
-  // Ancarion has just let the reader through: open at once, so his portrait
-  // can open out into the chamber, and confirm with the server meanwhile.
-  const [admitted, setAdmitted] = useState<boolean | null>(() => (peek('admitted') ? true : null));
-
-  useEffect(() => {
-    clear('admitted');
-    let live = true;
-    void solarIsOpen().then((open) => {
-      if (!live) return;
-      if (open) setAdmitted(true);
-      else {
-        markSolarSealed();
-        navigate('/', { replace: true });
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [navigate]);
-
   return (
     <div className="solar-page">
       <button className="volume__back" type="button" onClick={() => navigate('/')}>
         Return to the Embassy
       </button>
-      {admitted ? <Chamber navigate={navigate} /> : <Consulting />}
+      <Chamber navigate={navigate} />
     </div>
   );
 }

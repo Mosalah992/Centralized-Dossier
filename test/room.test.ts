@@ -110,13 +110,10 @@ describe('the room as drawn', () => {
     expect(read('web/src/styles/room.css')).not.toContain('.object--door');
   });
 
-  it("takes the Solar's own word at the plate, and nothing of the Cabinet's", () => {
+  it('opens the Solar directly from Ancarion without a password', () => {
     const plate = read('web/src/room/SolarPlate.tsx');
-    expect(plate).toContain('openSolar(passphrase, controller.signal)');
-    expect(plate).toContain('solarIsOpen()');
-    expect(plate).toContain('refusalFor(denials.current)');
+    expect(plate).not.toContain('type="password"');
     expect(plate).toContain("navigate('/solar')");
-    expect(plate).not.toMatch(/openReports|reportsIsOpen|fetch\(/);
   });
 
   it('stands the call for recruits in Recruitment Posters, opening the form beside the archive', () => {
@@ -171,16 +168,11 @@ describe('the room as drawn', () => {
     expect(read('web/src/room/RoomPortrait.tsx')).toContain("preload: 'deferred'");
   });
 
-  it('opens the Cabinet on the Reports writ and nothing else, without Ancarion', () => {
+  it('opens the public Cabinet without a passphrase or writ', () => {
     const cabinet = read('web/src/room/Cabinet.tsx');
-    expect(cabinet).toContain('openReports(passphrase, signal)');
-    expect(cabinet).toContain('reportsIsOpen()');
-    expect(cabinet).not.toMatch(/fetch\(/);
-    // Ancarion keeps the Solar now; the Cabinet answers to its lock alone.
-    expect(cabinet).not.toMatch(/ancarion\.current|refusalFor/);
-    expect(room).toContain('<Cabinet sealed={sealed} />');
-    // A reader who reached it without the writ is turned back to its slip.
-    expect(read('web/src/room/takeovers/Cabinet.tsx')).toContain('else onSealed();');
+    expect(cabinet).not.toContain('type="password"');
+    expect(cabinet).toContain('href="/reports"');
+    expect(read('web/src/room/takeovers/Cabinet.tsx')).toContain('const unlocked = true;');
   });
 
   it('hangs the Summerset boughs as decoration only', () => {

@@ -45,13 +45,6 @@ id = "e5d0df6b87984e46b38fc498bebb1b69"
 SHEET_ID = "1KS__WJoqI_o3esXxO3Ei3L6SlJwJnOXQrjEr-FCPEZ0"
 
 
-# Writ rotation, one epoch per door. Every writ carries the epoch it was
-# signed under and one signed under a different number is refused, so raising
-# a value shuts that door on everyone currently through it, at once. (The
-# Chronicles' GATE_EPOCH went with their gate on 2026-10-23.)
-REPORTS_EPOCH = "1"
-SOLAR_EPOCH = "1"
-
 # The Scribe's Discord application (functions/api/discord/interactions.ts):
 # ARCHIVIST ANCARION, the Embassy's established bot (the team's choice,
 # 2026-11-03). Both values are public and were read from Discord with
@@ -75,10 +68,6 @@ QUARTERMASTER_INTERACTIONS_URL = "https://thalmor-quartermaster.salaz4r.workers.
 #                                 with the spreadsheet. For local development
 #                                 put it in .dev.vars instead, which is
 #                                 git-ignored.
-#   REPORTS_PASSPHRASE          - word required to open the Reports gate (the Cabinet).
-#   REPORTS_COOKIE_SECRET       - signing secret for Reports-only writs.
-#   SOLAR_PASSPHRASE            - word spoken at Ancarion's plate to open the Solar.
-#   SOLAR_COOKIE_SECRET         - signing secret for Solar-only writs.
 #   DISCORD_BOT_TOKEN           - Archivist Ancarion's bot token, under the name the
 #                                 collector Workers use for theirs: re-checks a code
 #                                 holder's roles and posts filings. In the repo's
@@ -89,10 +78,9 @@ QUARTERMASTER_INTERACTIONS_URL = "https://thalmor-quartermaster.salaz4r.workers.
 #                                 seal is signed under a key derived from it;
 #                                 changing it retires every code and seal.
 
-# Private, structured Discord reports. The Reports API only reads it after a
-# Reports-only writ; the scheduled collector is its only writer. The Solar's
-# war-table pieces (solar_pins, migrations/0005) are kept here too, behind the
-# Solar writ.
+# Public, read-only structured Reports and Solar data. The scheduled collector
+# remains the only writer of collected Reports; public Solar pin and Clerk
+# writes are refused.
 [[d1_databases]]
 binding = "REPORTS"
 database_name = "thalmor-reports"

@@ -4,10 +4,10 @@ schema: spec-driven
 # full picture; what follows is the part that changes how a proposal should be
 # written, inlined because an artifact may be drafted without reading it.
 context: |
-  Thalmor Embassy Archives — a gated, read-only web archive that renders a
+  Thalmor Embassy Archives — a public, read-only web archive that renders a
   Google Sheet as in-world ceremonial registers for a Skyrim roleplay
-  community. Public URL, shared passphrase, deliberately noindex: it carries
-  about a hundred real people's Discord handles, ranks and activity.
+  community. Public URL, deliberately noindex: it carries
+  member-authored reports and filings; the Cabinet and Solar are public to read.
 
   Stack: Vite 7, React 18, TypeScript, Cloudflare Pages + Pages Functions.
   No CSS framework — the styling is hand-written and deliberately bespoke.
@@ -17,7 +17,7 @@ context: |
   the browser half.
 
   Invariants a change must not break:
-  - Gated responses stay `private, no-store` + `Vary: Cookie`
+  - Remaining gated responses stay `private, no-store` + `Vary: Cookie`
     (functions/api/_middleware.ts). Never put s-maxage or
     stale-while-revalidate on a client response — behind a gate that lets a
     shared edge cache serve the roster to a request with no cookie. Cache
@@ -29,7 +29,7 @@ context: |
   - VOLUMES (shared/volumes.ts) is sheet-backed only; the Worker iterates it to
     resolve tab titles, so a volume listed there without a real tab reports as
     withdrawn forever. Volumes the Embassy writes itself live in KEPT.
-  - The gate fails CLOSED on missing secrets and OPEN on a missing
+  - The remaining Scribe gate fails CLOSED on missing secrets and OPEN on a missing
     GATE_ATTEMPTS KV binding, where the brute-force limiter silently stops.
     Both are deliberate; changing either is a security decision.
   - --display must be a tracked Roman capital (labels are wide-tracked

@@ -282,59 +282,6 @@ export interface ReportsSummary {
 export const useReportsSummary = (unlocked: boolean) =>
   useAsync<ReportsSummary>(unlocked ? '/api/reports/summary' : null);
 
-export async function reportsIsOpen(): Promise<boolean> {
-  try {
-    const response = await fetch('/api/reports/gate', { headers: { Accept: 'application/json' } });
-    return Boolean(((await response.json()) as { open?: boolean }).open);
-  } catch { return false; }
-}
-
-export interface GateResult {
-  ok: boolean;
-  message: string;
-  retryAfterSeconds?: number;
-}
-
-function retryAfterSeconds(value: string | null): number | undefined {
-  if (!value) return undefined;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds > 0) return Math.ceil(seconds);
-  const date = Date.parse(value);
-  return Number.isNaN(date) ? undefined : Math.max(0, Math.ceil((date - Date.now()) / 1000));
-}
-
-async function submitGate(endpoint: string, passphrase: string, signal?: AbortSignal): Promise<GateResult> {
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    signal,
-    headers: { 'content-type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ passphrase }),
-  });
-  if (response.ok) return { ok: true, message: '' };
-  const body = (await response.json().catch(() => null)) as { error?: string } | null;
-  return {
-    ok: false,
-    message: body?.error ?? `The seal returned ${response.status}.`,
-    retryAfterSeconds: response.status === 429 ? retryAfterSeconds(response.headers.get('Retry-After')) : undefined,
-  };
-}
-
-export async function openReports(passphrase: string, signal?: AbortSignal): Promise<GateResult> {
-  return submitGate('/api/reports/gate', passphrase, signal);
-}
-
-/** Whether this browser holds the Solar's writ (Ancarion's plate). */
-export async function solarIsOpen(): Promise<boolean> {
-  try {
-    const response = await fetch('/api/solar/gate', { headers: { Accept: 'application/json' } });
-    return Boolean(((await response.json()) as { open?: boolean }).open);
-  } catch { return false; }
-}
-
-export async function openSolar(passphrase: string, signal?: AbortSignal): Promise<GateResult> {
-  return submitGate('/api/solar/gate', passphrase, signal);
-}
-
 export function useVolume<S extends FetchableSlug>(
   slug: S,
 ): Async<VolumeEnvelope<VolumeData[S]>> {

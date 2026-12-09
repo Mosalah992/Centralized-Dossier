@@ -1,10 +1,8 @@
 // GET /api/reports — one page of the sealed register, filtered. Behind the
 // Reports writ, private and never stored; see functions/lib/reports.ts.
 
-import { REPORTS_COOKIE_NAME, readCookie } from '../../lib/session';
 import {
   parseReportsQuery,
-  refuseWithoutReportsWrit,
   reportsJson,
   reportsWhere,
   type ReportsEnv,
@@ -28,9 +26,6 @@ export const toReport = (row: Record<string, unknown>) => ({
 });
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const refusal = await refuseWithoutReportsWrit(env, readCookie(request, REPORTS_COOKIE_NAME));
-  if (refusal) return refusal;
-
   const limit = 30;
   try {
     const { sql, values } = reportsWhere(parseReportsQuery(new URL(request.url)));

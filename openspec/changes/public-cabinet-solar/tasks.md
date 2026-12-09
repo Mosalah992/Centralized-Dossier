@@ -1,0 +1,5 @@
+- [x] Remove the Cabinet and Solar password prompts and gate redirects.
+- [x] Make Reports and Solar read endpoints public and uncached; retire passphrase gate endpoints.
+- [x] Keep pin mutations and Clerk stamps unavailable to public readers; render Solar controls read-only.
+- [x] Update tests, OpenSpec requirements and durable architecture notes.
+- [ ] Run typecheck, tests and production build; verify public reads and refused writes on a running preview.

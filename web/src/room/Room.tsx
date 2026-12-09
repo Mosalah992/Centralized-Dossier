@@ -16,9 +16,9 @@
 // addressed by URL: those that lead to the archive's existing pages navigate
 // there; the room's own surfaces (bookshelf, board, Scribe Table, Cabinet)
 // open over it as takeovers with URLs of their own. Ancarion keeps the Solar:
-// his plate takes its word and lets the reader through to /solar.
+// his portrait opens the public room at /solar.
 
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useMemo, useRef, type ReactNode } from 'react';
 
 
 import boardArt from '../assets/pixel/board.png';
@@ -31,7 +31,6 @@ import { PANELS, PLACES, type Place } from '../pixel/layout';
 import { at } from '../pixel/place';
 import { usePixelStage } from '../pixel/scale';
 import { Sprite } from '../pixel/Sprite';
-import { clearSolarSealed, solarWasSealed } from '../solar-sealed';
 
 import type { Navigate, Route } from '../router';
 import type { BoardSectionSummary } from '../../../shared/room';
@@ -91,20 +90,8 @@ export default function Room({ route, navigate }: { route: RoomRoute; navigate: 
   const root = useRef<HTMLDivElement>(null);
   const ancarion = useRef<AncarionHandle>(null);
   const plate = useRef<PlateHandle>(null);
-  const plateField = useRef<HTMLInputElement>(null);
   const unseen = useUnseenNotices();
   usePixelStage(root);
-  // Turned back from /solar for want of the writ: the plate waits for the word.
-  const [solarSealed] = useState(solarWasSealed);
-  useEffect(clearSolarSealed, []);
-  // A reader who reached the Cabinet without the writ is turned back to the
-  // room, where the Cabinet's slip opens for them.
-  const [sealed, setSealed] = useState<{ href: string } | null>(null);
-  const turnBack = () => {
-    const href = window.location.pathname;
-    navigate('/', { replace: true });
-    setSealed({ href });
-  };
 
   return (
     <NavContext.Provider value={navigate}>
@@ -180,11 +167,11 @@ export default function Room({ route, navigate }: { route: RoomRoute; navigate: 
 
           <RoomPortrait
             ref={ancarion}
-            isAttending={() => document.activeElement === plateField.current}
+            isAttending={() => false}
             onSummon={() => plate.current?.knock()}
             onApproach={() => plate.current?.approach()}
           >
-            <SolarPlate ref={plate} ancarion={ancarion} field={plateField} sealed={solarSealed} />
+            <SolarPlate ref={plate} ancarion={ancarion} navigate={navigate} />
           </RoomPortrait>
 
           <Archway
@@ -198,7 +185,7 @@ export default function Room({ route, navigate }: { route: RoomRoute; navigate: 
             ]}
           />
 
-          <Cabinet sealed={sealed} />
+          <Cabinet />
 
           {/* The Scribe Table, a candle at either hand. */}
           <Candle side="l" />
@@ -231,7 +218,7 @@ export default function Room({ route, navigate }: { route: RoomRoute; navigate: 
       {route.open === 'cabinet' && (
         <Takeover label="The Cabinet" closeTo="/" returnFocus='[data-object="cabinet"]' className="takeover--cabinet">
           <Suspense fallback={<p className="loading">Unlocking the Cabinet…</p>}>
-            <CabinetTakeover letter={route.sub} onSealed={turnBack} />
+            <CabinetTakeover letter={route.sub} />
           </Suspense>
         </Takeover>
       )}

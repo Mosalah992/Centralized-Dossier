@@ -1,8 +1,6 @@
 // /filings/:id, the page the Embassy's bot links each post to: one filing,
-// drawn as its parchment in the reader's browser. Who may read it follows
-// where it was filed (functions/api/filings/[id].ts): a Bulletin Post anyone,
-// a report the Cabinet's readers or High Command, an Application or a Public
-// Request High Command. Anything else is answered as if it did not exist.
+// drawn as its parchment in the reader's browser. Cabinet and Solar filing
+// text is public; a denied Bulletin Post remains undiscoverable.
 
 import { useEffect, useState } from 'react';
 
@@ -50,8 +48,8 @@ export function FilingView({ id, navigate }: { id: number; navigate: Navigate })
       {state === 'sealed' && (
         <Notice
           kind="error"
-          title={`Entry No. ${id} is sealed`}
-          body="Either no filing is entered under that number, or it is kept from this reader. Reports are read in the Cabinet; Applications and Public Requests by High Command, in the Solar."
+          title={`No filing answers to Entry No. ${id}`}
+          body="The entry may not exist, or a denied Bulletin Post may have been withdrawn."
         />
       )}
       {state === 'unreachable' && <Notice kind="error" title="The archive cannot be reached" body="Try again in a moment." />}

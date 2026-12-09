@@ -26,10 +26,8 @@ const PERFORMANCES = [
 ];
 
 describe('interaction boundaries', () => {
-  // The volumes' gate (PortraitGate) came down on 2026-10-23: every volume is
-  // open, and the two words left are asked in the room, the Cabinet's on its
-  // slip and the Solar's at Ancarion's plate.
-  it('opens every volume without a gate, and asks the two words left in the room', () => {
+  // The volumes, Cabinet and Solar are public to read.
+  it('opens every volume, the Cabinet and Solar without a gate', () => {
     expect(existsSync('web/src/components/PortraitGate.tsx')).toBe(false);
     for (const view of ['Informants', 'History', 'Enforcement', 'PenalCode']) {
       expect(read(`web/src/views/${view}.tsx`)).not.toContain('PortraitGate');
@@ -39,9 +37,9 @@ describe('interaction boundaries', () => {
     expect(read('web/src/room/SolarPlate.tsx')).not.toContain('PortraitGate');
   });
 
-  it('keeps the two gates server-backed and separately adapted', () => {
-    expect(read('web/src/room/Cabinet.tsx')).toContain('openReports(passphrase, signal)');
-    expect(read('web/src/room/SolarPlate.tsx')).toContain('openSolar(passphrase, controller.signal)');
+  it('retires the Cabinet and Solar password prompts', () => {
+    expect(read('web/src/room/Cabinet.tsx')).not.toContain('type="password"');
+    expect(read('web/src/room/SolarPlate.tsx')).not.toContain('type="password"');
   });
 
   it('uses the existing motion system, and no three.js', () => {
@@ -70,9 +68,7 @@ describe('interaction boundaries', () => {
     const idleVideo = gate.match(/<video\s+ref=\{idleVideo\}[\s\S]*?\/>/)?.[0] ?? '';
     expect(idleVideo).not.toContain('loop');
     expect(gate).toContain("setPortraitState('accepted')");
-    expect(gate).toContain('ancarion.current?.notice();');
-    expect(gate).toContain('const passphrase = phrase;');
-    expect(gate).not.toContain('const passphrase = phrase.trim();');
+    expect(gate).not.toContain('const passphrase = phrase');
   });
 
   it('prepares the supplied portrait performances without transcoding them', () => {
